@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Treatment Plan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        :root {
+            --bg: #1a1a2e;
+            --surface: #16213e;
+            --surface-alt: #0f3460;
+            --accent: #e94560;
+            --accent-soft: rgba(233, 69, 96, 0.15);
+            --text: #edf2f4;
+            --text-dim: #8b949e;
+            --success: #4ade80;
+            --radius: 12px;
+        }
+        
+        html, body {
+            font-family: 'IBM Plex Sans', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .app {
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+        
+        /* Navigation */
+        nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 16px;
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+            z-index: 100;
+        }
+        
+        nav button {
+            flex: 1;
+            max-width: 120px;
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        nav button.active {
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+        
+        nav button svg {
+            width: 22px;
+            height: 22px;
+        }
+        
+        /* Pages */
+        .page {
+            display: none;
+            padding: 20px 16px;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Header */
+        .page-header {
+            margin-bottom: 24px;
+        }
+        
+        .page-header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .page-header .subtitle {
+            color: var(--text-dim);
+            font-size: 14px;
+        }
+        
+        /* Progress bar */
+        .progress-container {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: var(--bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #f472b6);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        /* Sections */
+        .section {
+            background: var(--surface);
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 14px;
+            background: var(--surface-alt);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .section-count {
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+        
+        /* Checklist items */
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+        
+        .checklist-item:active {
+            background: rgba(255,255,255,0.03);
+        }
+        
+        .checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--text-dim);
+            border-radius: 6px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            margin-top: 1px;
+        }
+        
+        .checklist-item.checked .checkbox {
+            background: var(--success);
+            border-color: var(--success);
+        }
+        
+        .checkbox svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--bg);
+            stroke-width: 3;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s;
+        }
+        
+        .checklist-item.checked .checkbox svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .checklist-text {
+            font-size: 14px;
+            line-height: 1.5;
+            flex: 1;
+        }
+        
+        .checklist-item.checked .checklist-text {
+            color: var(--text-dim);
+            text-decoration: line-through;
+            text-decoration-color: var(--text-dim);
+        }
+        
+        /* Reference content */
+        .ref-section {
+            background: var(--surface);
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+        }
+        
+        .ref-title {
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .ref-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+        
+        .ref-item:last-child {
+            border-bottom: none;
+        }
+        
+        .ref-item h4 {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        
+        .ref-item p {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-dim);
+        }
+        
+        .ref-item strong {
+            color: var(--text);
+            font-weight: 500;
+        }
+        
+        /* Numbered list in reference */
+        .ref-numbered {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+        
+        .ref-numbered:last-child {
+            border-bottom: none;
+        }
+        
+        .ref-numbered .num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        .ref-numbered h4 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .ref-numbered p {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-dim);
+            margin-left: 34px;
+        }
+        
+        /* Reset button */
+        .reset-btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: transparent;
+            border: 1px solid rgba(233, 69, 96, 0.3);
+            color: var(--accent);
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 24px;
+            transition: all 0.2s;
+        }
+        
+        .reset-btn:active {
+            background: var(--accent-soft);
+        }
+        
+        /* Diagnosis pills */
+        .diagnosis-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 16px;
+        }
+        
+        .pill {
+            background: var(--surface-alt);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        /* Meta info */
+        .meta-info {
+            padding: 16px;
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+        
+        .meta-info strong {
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Treatment Plan Page -->
+        <div id="page-plan" class="page active">
+            <div class="page-header">
+                <h1>Treatment Plan</h1>
+                <div class="subtitle">Updated 1/28/2026</div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-label">
+                    <span>Progress</span>
+                    <span id="progress-text">0 / 30</span>
+                </div>
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">
+                    Diagnosis
+                </div>
+                <div class="diagnosis-pills">
+                    <span class="pill">F84.0 AUT</span>
+                    <span class="pill">F90.2 ADHD</span>
+                    <span class="pill">F33.3 MDD/P</span>
+                    <span class="pill">F41.1 GAD</span>
+                    <span class="pill">F43.23 ADJ</span>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">
+                    Short-term Goals
+                    <span class="section-count">Due 2/28/2026</span>
+                </div>
+                <div id="short-term-goals"></div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">
+                    Mid-term Goals
+                    <span class="section-count">Due 7/28/2026</span>
+                </div>
+                <div id="mid-term-goals"></div>
+            </div>
+            
+            <button class="reset-btn" onclick="resetProgress()">Reset All Progress</button>
+        </div>
+        
+        <!-- Terminology Page -->
+        <div id="page-terms" class="page">
+            <div class="page-header">
+                <h1>Terminology</h1>
+                <div class="subtitle">Goals & Methods Reference</div>
+            </div>
+            
+            <div class="ref-section">
+                <div class="ref-item">
+                    <h4>Emotional Regulation</h4>
+                    <p>Emotional awareness/understanding, the impact on behaviors, & management</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Self-Care/Activities of Daily Living</h4>
+                    <p>Activities, tasks, & behaviors that promote physical, mental, emotional, & spiritual health, wellness, & independence</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Creating Role/Life Balance</h4>
+                    <p>Boundaries, goals, values, and priorities for roles and relationships in life</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Emotional Self-Awareness</h4>
+                    <p>Understanding the emotions and motivations of ourselves & others' & their emotional impacts</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Self-Affirmation</h4>
+                    <p>Exploring our core beliefs behind self-affirmation, improving self-affirmation, & positive I-statements</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Giving & Receiving Affirmation</h4>
+                    <p>Shared statements that confirm positive thoughts and feelings of love, caring, appreciation, commitment, etc.</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Socratic Questions</h4>
+                    <p>Identifying & modifying irrational thoughts using deep, probing questions for cognitive restructuring</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Thought Defusion</h4>
+                    <p>Disconnecting links between automatic thoughts & impulsive emotions for rational decision-making</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Reinforcement/Redirection</h4>
+                    <p>Modifying behavior reinforcement to improve self-regulation & decision-making</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Mnemonic Therapy Techniques</h4>
+                    <p>Acronyms that represent various therapy techniques for distress tolerance & social functioning</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Internal/External Self-Awareness</h4>
+                    <p>Understanding inner thoughts, emotions, & motivations, and how individual behaviors & actions affect others</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Social Scaffolding Techniques</h4>
+                    <p>Small incremental lessons derived from larger, more complicated concepts to improve understanding</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Creative Expression Techniques</h4>
+                    <p>Artistic self-exploration of thoughts, feelings, & experiences to encourage individual creativity</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Intuitive Eating</h4>
+                    <p>Exploring mindfulness techniques with food to address emotional eating & improve relationships with food</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Identity Exploration</h4>
+                    <p>Exploration of individual identity, values, and priorities to improve self-awareness, affirmation, & emotional regulation</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Boundaries</h4>
+                    <p>Understanding the 6 types of boundaries & creating healthy boundaries to improve relationships & functioning</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Core Beliefs</h4>
+                    <p>Understanding & restructuring individual core beliefs causing dysfunctional thoughts & coping mechanisms</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Exposure Hierarchy & Graded Exposure</h4>
+                    <p>Exploring, creating, & restructuring effective coping skills using progressive exposure to emotion inducing situations</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Exposure Response Prevention</h4>
+                    <p>Reducing anxiety, impulsivity, & dysfunction by identifying and restructuring automatic responses to triggers</p>
+                </div>
+                <div class="ref-item">
+                    <h4>Mooring Line/Behavioral Drift</h4>
+                    <p>Coping mechanisms to prevent/avoid relapse/loss of progress from repeating dysfunctional behavioral patterns</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Daily Wellness Page -->
+        <div id="page-daily" class="page">
+            <div class="page-header">
+                <h1>Daily Wellness</h1>
+                <div class="subtitle">Interventions & Motivation</div>
+            </div>
+            
+            <div class="ref-section">
+                <div class="ref-title">9 Daily Wellness Interventions</div>
+                <div class="ref-numbered">
+                    <h4><span class="num">1</span>Register</h4>
+                    <p>Periodic mood/stress level self-checks (e.g., use a Likert '0-10' scale)</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">2</span>Refocus</h4>
+                    <p>Periodic mental refocusing during events, stressors & experiences</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">3</span>Release</h4>
+                    <p>5-minute (minimum) relaxation technique (deep breathing/clear your mind)</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">4</span>Render</h4>
+                    <p>5-minute (minimum) meditation/prayer technique (conscious experience)</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">5</span>Replace</h4>
+                    <p>Create some positive I-statements to replace automatic negative thoughts</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">6</span>Rebalance</h4>
+                    <p>Be cognizant of your work/life balance (identify challenges to creating balance)</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">7</span>Reward</h4>
+                    <p>Incorporate some daily self-care (fun, challenging, enjoyable activity/reward)</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">8</span>Rejuvenate</h4>
+                    <p>Sleep hygiene (make bedtime intentional and ritualistic to maximize sleep/rest)</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">9</span>Resource</h4>
+                    <p>Access resources available (e.g., time, assistance, advice, delegation, revise, etc.)</p>
+                </div>
+            </div>
+            
+            <div class="ref-section">
+                <div class="ref-title">4 Daily Jump Starts</div>
+                <div class="ref-numbered">
+                    <h4><span class="num">1</span>SNATCH</h4>
+                    <p>Snatch an immediate sense of accomplishment by completing 1 small, easy task. Use that motivation to do as much as you can before the feeling passes.</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">2</span>CATCH</h4>
+                    <p>Catch a sense of purpose and direction by picking 2-3 goals to write down and focus on to avoid catastrophizing and becoming overwhelmed.</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">3</span>PERCEIVE</h4>
+                    <p>Sense success by stepping back and taking in your accomplishment and allowing yourself to feel good, recharge, and consider your next step.</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">4</span>RECEIVE</h4>
+                    <p>Pay yourself. Positive reinforcement fosters a sense of purpose and motivation through accomplishment.</p>
+                </div>
+            </div>
+            
+            <div class="ref-section">
+                <div class="ref-title">5 Steps for Maintaining Motivation</div>
+                <div class="ref-numbered">
+                    <h4><span class="num">1</span>Streamline your focus</h4>
+                    <p>If you can't control it, don't waste your energy and time on it. Focus on what you know you can control!</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">2</span>Accept help</h4>
+                    <p>Getting help can ensure success. Acknowledge that this is too big to do alone. Let them lift you up when your strength fails!</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">3</span>Redefine step 1</h4>
+                    <p>Subtle routine shifts can spark motivation. Mix up steps in your routine to revitalize and reenergize a process.</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">4</span>Re-emphasize the Purpose</h4>
+                    <p>Your first goal only has 3 steps. Step #1 is easy, so do it. Reward yourself, and do it again. Repeat and increase your reward.</p>
+                </div>
+                <div class="ref-numbered">
+                    <h4><span class="num">5</span>Be Kind to Yourself</h4>
+                    <p>Anticipate breaks, goals not met, failure, setbacks, delays, and plateaus, but don't quit. Failure is a common component of change. JUST NEVER STOP.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Navigation -->
+    <nav>
+        <button class="active" onclick="showPage('plan')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+            Plan
+        </button>
+        <button onclick="showPage('terms')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+            </svg>
+            Terms
+        </button>
+        <button onclick="showPage('daily')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+            </svg>
+            Daily
+        </button>
+    </nav>
+    
+    <script>
+        // Goals data
+        const shortTermGoals = [
+            "ID/P 3+ triggers for mood swings, loss of impulse control, & dysfunctional behaviors",
+            "ID/P 3+ negative impacts from dysfunctional reactions to situations, stressors, & triggers",
+            "ID/P 3+ negative impacts from ineffective coping skills & defense mechanisms"
+        ];
+        
+        const midTermGoals = [
+            "ID/P 3+ methods of effective communication of emotions to improve self-awareness & self-efficacy",
+            "ID/P 3+ creative expression techniques to improve emotional, social, & relational expression",
+            "ID/P 3+ areas of identity exploration to understand & strengthen individual identity",
+            "ID/P 3+ internal and external self-awareness techniques for improving self-awareness & self-efficacy",
+            "ID/P 3+ personal strengths, qualities, & attributes to improve self-affirmation & self-awareness",
+            "ID/P 3+ positive core beliefs to improve self-awareness, self-efficacy, goal-setting, & positivity",
+            "ID/P 3+ individual needs, wants & priorities to improve goal-setting and self-fulfillment",
+            "ID/P 3+ goal exploration/goal-setting techniques to foster motivation, purpose, potential, & progress",
+            "ID/P 3+ techniques to address issues with Intrapersonal & Interpersonal Conflict",
+            "ID/P 3+ methods of Self-Care and Creating a Healthy Role/Life Balance",
+            "ID/P 3+ intuitive eating concepts for healthy eating habits & healthy relationships with food",
+            "ID/P 3+ \"I\" statements & other methods of giving & receiving positive self-affirmation",
+            "ID/P 3+ Socratic Questioning/Twisted Thinking Replacement techniques to address negative thinking",
+            "ID/P 3+ positive responses to delayed reinforcement to improve stress & frustration tolerance",
+            "ID/P 3+ positive responses to reinforcement schedules to improve self-control & self-efficacy",
+            "ID/P 3+ mnemonic techniques to improve inner dialogue, distress tolerance & social functioning",
+            "ID/P 3+ healthy boundaries & coping mechanisms to improve relationships & emotional functioning",
+            "ID/P 3+ Anger Distortions/Inoculation/Thought Defusion techniques for Anger Inducing Situations",
+            "ID/P 3+ \"Mooring Line\" monitoring techniques to avoid dysfunctional behavioral pattern relapses",
+            "ID/P 3+ Exposure Response Prevention Techniques to address triggers, obsessions, & impulses",
+            "ID/P 3+ Relapse Drills/Prevention Strategies for triggers, thoughts, compulsions, cravings, & urges",
+            "ID/P 3+ preparation & monitoring techniques for managing manic, anxious, & emotional episodes",
+            "ID/P 3+ inhibition control techniques to suppress automatic thoughts, actions, & impulsive behaviors",
+            "ID/P 3+ Exposure Hierarchy & Graded Exposure Techniques to improve distress/anxiety tolerance",
+            "ID/P 3+ coping mechanisms to improve functionality during panic, manic, & emotional episodes",
+            "ID/P 3+ ways to address negative emotional episodes & thoughts (grief, loss, lack of control, etc.)",
+            "ID/P 3+ ways to improve/adjust to life-stage changes, abilities, limitations, functionality, & self-efficacy"
+        ];
+        
+        // Load saved state
+        let checkedItems = JSON.parse(localStorage.getItem('treatmentPlanChecked') || '{}');
+        
+        // Render goals
+        function renderGoals() {
+            const shortTermContainer = document.getElementById('short-term-goals');
+            const midTermContainer = document.getElementById('mid-term-goals');
+            
+            shortTermContainer.innerHTML = shortTermGoals.map((goal, i) => 
+                createChecklistItem(`short-${i}`, goal)
+            ).join('');
+            
+            midTermContainer.innerHTML = midTermGoals.map((goal, i) => 
+                createChecklistItem(`mid-${i}`, goal)
+            ).join('');
+            
+            updateProgress();
+        }
+        
+        function createChecklistItem(id, text) {
+            const checked = checkedItems[id] ? 'checked' : '';
+            return `
+                <div class="checklist-item ${checked}" data-id="${id}" onclick="toggleItem('${id}')">
+                    <div class="checkbox">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </div>
+                    <div class="checklist-text">${text}</div>
+                </div>
+            `;
+        }
+        
+        function toggleItem(id) {
+            checkedItems[id] = !checkedItems[id];
+            localStorage.setItem('treatmentPlanChecked', JSON.stringify(checkedItems));
+            
+            const item = document.querySelector(`[data-id="${id}"]`);
+            if (checkedItems[id]) {
+                item.classList.add('checked');
+            } else {
+                item.classList.remove('checked');
+            }
+            
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const total = shortTermGoals.length + midTermGoals.length;
+            const completed = Object.values(checkedItems).filter(v => v).length;
+            const percent = Math.round((completed / total) * 100);
+            
+            document.getElementById('progress-text').textContent = `${completed} / ${total}`;
+            document.getElementById('progress-fill').style.width = `${percent}%`;
+        }
+        
+        function resetProgress() {
+            if (confirm('Reset all progress? This cannot be undone.')) {
+                checkedItems = {};
+                localStorage.setItem('treatmentPlanChecked', JSON.stringify(checkedItems));
+                renderGoals();
+            }
+        }
+        
+        function showPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`page-${page}`).classList.add('active');
+            event.target.closest('button').classList.add('active');
+        }
+        
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+        
+        // Init
+        renderGoals();
+    </script>
+</body>
+</html>
