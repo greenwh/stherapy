@@ -2,7 +2,7 @@
   "name": "Treatment Plan Tracker",
   "short_name": "Treatment",
   "description": "Track treatment plan goals and reference wellness interventions",
-  "start_url": "/",
+  "start_url": "/stherapy",
   "display": "standalone",
   "background_color": "#1a1a2e",
   "theme_color": "#1a1a2e",
